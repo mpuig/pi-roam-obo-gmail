@@ -1,11 +1,21 @@
 // Bounded read-only mail snapshot validation, rule evaluation, and isolated snapshot storage.
 // Ported from Obo's personal-mail store so manual inbox snapshots are never overwritten by recurring rule checks.
 
+import { randomUUID } from "node:crypto";
+import { mkdir, rename, rm, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+
 export const MAX_MAIL_MESSAGES = 25;
 export const MIN_WINDOW_HOURS = 1;
 export const DEFAULT_WINDOW_HOURS = 24;
 export const MAX_WINDOW_HOURS = 25;
 export const MAX_SNAPSHOT_BYTES = 128 * 1024;
+
+/** Default path for the bounded latest Gmail snapshot written by Obo Mail / obo.gmail. */
+export function defaultLatestSnapshotPath(): string {
+	return process.env.OBO_MAIL_LATEST_PATH || join(homedir(), ".obo-mail", "latest.json");
+}
 
 const UNSAFE_HEADER_CHARS = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
 const MESSAGE_ID_PATTERN = /^[a-zA-Z0-9_-]{1,128}$/u;
@@ -151,10 +161,11 @@ function cloneSnapshot(snapshot: MailCheckSnapshot): MailCheckSnapshot {
 }
 
 /**
- * In-memory snapshot store for operator inbox snapshots (`persistLatest: true`).
+ * Snapshot store for operator inbox snapshots (`persistLatest: true`).
  * Serializes updates and validates snapshot integrity before replacing the latest confirmed snapshot.
+ * When `snapshotPath` is provided, atomically persists the validated bounded JSON snapshot to disk.
  */
-export function createMailSnapshotStore(): MailSnapshotStore {
+export function createMailSnapshotStore(snapshotPath?: string | (() => string)): MailSnapshotStore {
 	let latest: MailSnapshot = emptySnapshot();
 	let pending: Promise<void> = Promise.resolve();
 
@@ -175,6 +186,18 @@ export function createMailSnapshotStore(): MailSnapshotStore {
 				const serialized = JSON.stringify(snapshot);
 				if (!isValidMailCheckSnapshot(snapshot) || Buffer.byteLength(serialized) > MAX_SNAPSHOT_BYTES) {
 					throw mailUnavailable();
+				}
+				const target = typeof snapshotPath === "function" ? snapshotPath() : snapshotPath;
+				if (target) {
+					await mkdir(dirname(target), { recursive: true });
+					const tmpPath = `${target}.${randomUUID()}.tmp`;
+					try {
+						await writeFile(tmpPath, serialized, { encoding: "utf8", mode: 0o600 });
+						await rename(tmpPath, target);
+					} catch (error) {
+						await rm(tmpPath, { force: true }).catch(() => {});
+						throw error;
+					}
 				}
 				const cloned = cloneSnapshot(snapshot);
 				latest = cloned;

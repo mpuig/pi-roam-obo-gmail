@@ -23,6 +23,8 @@ const WATCH_READ = [
 	"senderContains",
 	"subjectContains",
 	"maxWindowHours",
+	"connectionId",
+	"intervalMinutes",
 	"lastCheckedAt",
 	"matchedCount",
 	"coverageGap",
@@ -67,8 +69,18 @@ function formatTimestamp(ms: number, neverLabel: string): string {
 
 /** Shows a Gmail watch's honest read-only status, coverage gap banner when present, and rule controls for Admins. */
 function GmailWatchScreen({ held }: ThingViewProps<typeof GmailWatchKind, typeof WATCH_READ>) {
-	const { label, senderContains, subjectContains, maxWindowHours, lastCheckedAt, matchedCount, coverageGap, status } =
-		held.data;
+	const {
+		label,
+		senderContains,
+		subjectContains,
+		maxWindowHours,
+		connectionId,
+		intervalMinutes,
+		lastCheckedAt,
+		matchedCount,
+		coverageGap,
+		status,
+	} = held.data;
 	const edit = held.can.edit;
 	const action = useAction(held);
 	const { t } = useMessages(messages);
@@ -77,13 +89,22 @@ function GmailWatchScreen({ held }: ThingViewProps<typeof GmailWatchKind, typeof
 	const [draftSender, setDraftSender] = useState<string>();
 	const [draftSubject, setDraftSubject] = useState<string>();
 	const [draftWindow, setDraftWindow] = useState<string>();
+	const [draftConnectionId, setDraftConnectionId] = useState<string>();
+	const [draftIntervalMinutes, setDraftIntervalMinutes] = useState<string>();
 
 	const shownLabel = draftLabel ?? label;
 	const shownSender = draftSender ?? senderContains;
 	const shownSubject = draftSubject ?? subjectContains;
 	const shownWindow = draftWindow ?? String(maxWindowHours);
+	const shownConnectionId = draftConnectionId ?? connectionId;
+	const shownIntervalMinutes = draftIntervalMinutes ?? String(intervalMinutes);
 	const hasDraft =
-		draftLabel !== undefined || draftSender !== undefined || draftSubject !== undefined || draftWindow !== undefined;
+		draftLabel !== undefined ||
+		draftSender !== undefined ||
+		draftSubject !== undefined ||
+		draftWindow !== undefined ||
+		draftConnectionId !== undefined ||
+		draftIntervalMinutes !== undefined;
 
 	const statusText =
 		status === "coverage-gap"
@@ -96,6 +117,12 @@ function GmailWatchScreen({ held }: ThingViewProps<typeof GmailWatchKind, typeof
 		if (edit === undefined) return;
 		const parsedWindow = Number.parseInt(shownWindow, 10);
 		const boundedWindow = Number.isFinite(parsedWindow) ? Math.max(1, Math.min(25, parsedWindow)) : maxWindowHours;
+		const parsedInterval = Number.parseInt(shownIntervalMinutes, 10);
+		const boundedInterval = Number.isFinite(parsedInterval)
+			? parsedInterval <= 0
+				? 0
+				: Math.max(15, Math.min(1440, parsedInterval))
+			: intervalMinutes;
 		const result = await action.run((ctx) =>
 			edit.updateRule(
 				{
@@ -103,6 +130,8 @@ function GmailWatchScreen({ held }: ThingViewProps<typeof GmailWatchKind, typeof
 					senderContains: shownSender,
 					subjectContains: shownSubject,
 					maxWindowHours: boundedWindow,
+					connectionId: shownConnectionId.trim(),
+					intervalMinutes: boundedInterval,
 				},
 				ctx,
 			),
@@ -112,12 +141,19 @@ function GmailWatchScreen({ held }: ThingViewProps<typeof GmailWatchKind, typeof
 			setDraftSender(undefined);
 			setDraftSubject(undefined);
 			setDraftWindow(undefined);
+			setDraftConnectionId(undefined);
+			setDraftIntervalMinutes(undefined);
 		}
 	};
 
 	const checkNow = async () => {
 		if (edit === undefined) return;
 		await action.run((ctx) => edit.runCheck(ctx));
+	};
+
+	const refreshSnapshot = async () => {
+		if (edit === undefined) return;
+		await action.run((ctx) => edit.refreshSnapshot(ctx));
 	};
 
 	return (
@@ -158,6 +194,12 @@ function GmailWatchScreen({ held }: ThingViewProps<typeof GmailWatchKind, typeof
 						<Text>
 							{t("windowHoursField")}: {maxWindowHours}
 						</Text>
+						<Text>
+							{t("connectionIdField")}: {connectionId || t("autoConnection")}
+						</Text>
+						<Text>
+							{t("intervalMinutesField")}: {intervalMinutes > 0 ? `${intervalMinutes} min` : t("manualOnly")}
+						</Text>
 					</Stack>
 				) : (
 					<Stack gap="small">
@@ -195,12 +237,33 @@ function GmailWatchScreen({ held }: ThingViewProps<typeof GmailWatchKind, typeof
 								onChange={(event) => setDraftWindow(event.currentTarget.value)}
 							/>
 						</Field.Root>
+						<Field.Root>
+							<Field.Label>{t("connectionIdField")}</Field.Label>
+							<Input
+								data-gmail-connection-input
+								value={shownConnectionId}
+								onChange={(event) => setDraftConnectionId(event.currentTarget.value)}
+							/>
+						</Field.Root>
+						<Field.Root>
+							<Field.Label>{t("intervalMinutesField")}</Field.Label>
+							<Input
+								data-gmail-interval-input
+								type="text"
+								inputMode="numeric"
+								value={shownIntervalMinutes}
+								onChange={(event) => setDraftIntervalMinutes(event.currentTarget.value)}
+							/>
+						</Field.Root>
 						<Stack direction="row" gap="small">
 							<Button data-gmail-save-rule disabled={!hasDraft} pending={action.pending} onClick={saveRule}>
 								{t("saveRule")}
 							</Button>
 							<Button data-gmail-check-now pending={action.pending} onClick={checkNow}>
 								{t("checkNow")}
+							</Button>
+							<Button data-gmail-refresh-snapshot pending={action.pending} onClick={refreshSnapshot}>
+								{t("refreshSnapshot")}
 							</Button>
 						</Stack>
 					</Stack>

@@ -34,6 +34,8 @@ export const GmailRuleInput = obj({
 	senderContains: str({ max: 256 }),
 	subjectContains: str({ max: 256 }),
 	maxWindowHours: int({ min: 1, max: 25 }),
+	connectionId: opt(str({ max: 64 })),
+	intervalMinutes: opt(int({ min: 0, max: 1440 })),
 });
 
 /** Bounded check outcome recorded on a Gmail watch. */
@@ -57,6 +59,8 @@ export const GmailWatchKind = gmailPlugin.thing("watch", {
 		senderContains: str(),
 		subjectContains: str(),
 		maxWindowHours: int(),
+		connectionId: str(),
+		intervalMinutes: int(),
 		lastCheckedAt: int(),
 		matchedCount: int(),
 		coverageGap: str(),
@@ -69,6 +73,8 @@ export const GmailWatchKind = gmailPlugin.thing("watch", {
 		recordCheck: method(RecordCheckInput),
 		/** Runs an isolated read-only rule check (`persistLatest: false`) and records its honest outcome. */
 		runCheck: method(),
+		/** Runs a manual read-only snapshot refresh (`persistLatest: true`) into the local Obo Mail snapshot path. */
+		refreshSnapshot: method(),
 	},
 	ticks: {
 		read: {
@@ -78,6 +84,8 @@ export const GmailWatchKind = gmailPlugin.thing("watch", {
 				"senderContains",
 				"subjectContains",
 				"maxWindowHours",
+				"connectionId",
+				"intervalMinutes",
 				"lastCheckedAt",
 				"matchedCount",
 				"coverageGap",
@@ -88,7 +96,7 @@ export const GmailWatchKind = gmailPlugin.thing("watch", {
 		edit: {
 			label: messages.message("tickEdit"),
 			for: "people",
-			gives: ["read", "updateRule", "recordCheck", "runCheck"],
+			gives: ["read", "updateRule", "recordCheck", "runCheck", "refreshSnapshot"],
 			atLeast: admin,
 		},
 	},
@@ -97,6 +105,8 @@ export const GmailWatchKind = gmailPlugin.thing("watch", {
 		senderContains: opt(str({ max: 256 })),
 		subjectContains: opt(str({ max: 256 })),
 		maxWindowHours: opt(int({ min: 1, max: 25 })),
+		connectionId: opt(str({ max: 64 })),
+		intervalMinutes: opt(int({ min: 0, max: 1440 })),
 	}),
 });
 
@@ -115,7 +125,6 @@ export const GmailAttentionRequest = gmailPlugin.request("attention", {
 	}),
 	answer: obj({ acknowledged: bool() }),
 	answeredBy: { atLeast: participant },
-	raisedBy: "agents",
 	workerRaise: true,
 	title: messages.message("attentionTitle"),
 	describe: ({ watchLabel, status, matchedCount, coverageGap }) =>

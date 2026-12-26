@@ -2,8 +2,6 @@
 // `obo__gmail__tools__report_attention`) through `GmailToolsKind` (`switchedTools` + `switchesTools`).
 
 import { readFile, stat } from "node:fs/promises";
-import { homedir } from "node:os";
-import { join } from "node:path";
 import {
 	bool,
 	defineFacet,
@@ -27,12 +25,15 @@ import {
 	GmailToolsKind,
 } from "./contract.ts";
 import {
+	defaultLatestSnapshotPath,
 	isRecord,
 	isValidMailCheckSnapshot,
 	MAX_MAIL_MESSAGES,
 	MAX_SNAPSHOT_BYTES,
 	mailHeader,
 } from "./lib/mail-store.ts";
+
+export { defaultLatestSnapshotPath };
 
 /** The namespace's one line in every request's `codemode` section. */
 const GMAIL_TOOLS_DESCRIPTION =
@@ -65,11 +66,6 @@ export type GmailStatusReport = {
 	readonly truncated: boolean;
 	readonly coverageGap: string;
 };
-
-/** Default path for the bounded latest Gmail snapshot written by Obo Mail. */
-export function defaultLatestSnapshotPath(): string {
-	return process.env.OBO_MAIL_LATEST_PATH || join(homedir(), ".obo-mail", "latest.json");
-}
 
 function containsCredentialMaterial(value: string): boolean {
 	return CREDENTIAL_PATTERN.test(value);

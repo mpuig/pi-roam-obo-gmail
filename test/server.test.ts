@@ -101,8 +101,11 @@ it("lets a Viewer read watch config and status, and denies edit methods to Viewe
 		assert.equal(ref.updateRule, undefined);
 		assert.equal(ref.recordCheck, undefined);
 		assert.equal(ref.runCheck, undefined);
+		assert.equal(ref.refreshSnapshot, undefined);
 		await until(ref.label!, (v) => v === "Ops", within("viewer label", ctx));
 		await until(ref.maxWindowHours!, (v) => v === 6, within("viewer window", ctx));
+		await until(ref.connectionId!, (v) => v === "", within("viewer connectionId", ctx));
+		await until(ref.intervalMinutes!, (v) => v === 0, within("viewer intervalMinutes", ctx));
 		await until(ref.status!, (v) => v === "idle", within("viewer status", ctx));
 	});
 
@@ -111,5 +114,6 @@ it("lets a Viewer read watch config and status, and denies edit methods to Viewe
 		assert.equal(ref.updateRule, undefined);
 		assert.equal(ref.recordCheck, undefined);
 		assert.equal(ref.runCheck, undefined);
+		assert.equal(ref.refreshSnapshot, undefined);
 	});
 });
