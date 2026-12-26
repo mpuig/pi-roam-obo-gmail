@@ -1,0 +1,7 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "obo.gmail",
+	"version": "0.1.0",
+	"title": "Obo Gmail",
+	"description": "Bounded read-only Gmail checks and rule alerts backed by Obo Vault"
+}
