@@ -1,7 +1,21 @@
-// The obo.gmail contract: bounded read-only Gmail watches (`obo.gmail.watch`) and native Inbox attention requests
-// (`obo.gmail.attention`). Data only: every facet imports it.
+// The obo.gmail contract: bounded read-only Gmail watches (`obo.gmail.watch`), native Inbox attention requests
+// (`obo.gmail.attention`), and switchable agent tools (`obo.gmail.tools`). Data only: every facet imports it.
 
-import { admin, bool, int, method, obj, oneOf, opt, participant, str, viewer } from "@earendil-works/pi-roam/v1";
+import {
+	admin,
+	agentTool,
+	bool,
+	type IdOf,
+	int,
+	method,
+	obj,
+	oneOf,
+	opt,
+	participant,
+	str,
+	viewer,
+} from "@earendil-works/pi-roam/v1";
+import { toolSwitches } from "@earendil-works/pi-roam/v1/harness";
 import { messages } from "./messages.ts";
 import { gmailPlugin } from "./plugin.ts";
 
@@ -101,6 +115,8 @@ export const GmailAttentionRequest = gmailPlugin.request("attention", {
 	}),
 	answer: obj({ acknowledged: bool() }),
 	answeredBy: { atLeast: participant },
+	raisedBy: "agents",
+	workerRaise: true,
 	title: messages.message("attentionTitle"),
 	describe: ({ watchLabel, status, matchedCount, coverageGap }) =>
 		status === "coverage-gap"
@@ -108,3 +124,18 @@ export const GmailAttentionRequest = gmailPlugin.request("attention", {
 			: `Gmail attention (${watchLabel}): ${matchedCount} matching message(s)`,
 	waiting: "Waiting for a person to acknowledge the Gmail alert",
 });
+
+/** The Gmail agent tools' switches, in the order Settings shows them. */
+export const GMAIL_SWITCHES = ["read_status", "report_attention"] as const;
+
+/** The Gmail agent tools: one switch per tool; Use gives the agents those switched on. */
+export const GmailToolsKind = gmailPlugin.thing("tools", toolSwitches(GMAIL_SWITCHES, "Gmail tools"));
+
+/** A Gmail tools thing's id. */
+export type GmailToolsId = IdOf<typeof GmailToolsKind>;
+
+/** Installed tool name for reading bounded Gmail snapshot status. */
+export const GMAIL_TOOL_READ_STATUS = agentTool(GmailToolsKind.name, "read_status");
+
+/** Installed tool name for raising a bounded Gmail attention alert in Pi Roam's Inbox. */
+export const GMAIL_TOOL_REPORT_ATTENTION = agentTool(GmailToolsKind.name, "report_attention");

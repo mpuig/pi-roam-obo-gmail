@@ -3,5 +3,6 @@
 	"name": "obo.gmail",
 	"version": "0.1.0",
 	"title": "Obo Gmail",
-	"description": "Bounded read-only Gmail checks and rule alerts backed by Obo Vault"
+	"description": "Bounded read-only Gmail checks and rule alerts backed by Obo Vault",
+	"requires": ["pi.harness"]
 }

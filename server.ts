@@ -2,8 +2,16 @@
 // Rule checks run with `persistLatest: false` and never fabricate an all-clear when Obo Vault credentials are absent.
 
 import { defineFacet, int, obj, str } from "@earendil-works/pi-roam/v1";
+import { switchesValue } from "@earendil-works/pi-roam/v1/harness";
 import { serveRequestTypes, thingServer } from "@earendil-works/pi-roam/v1/server";
-import { GmailAttentionRequest, GmailWatchKind, WatchStatusSchema } from "./contract.ts";
+import { serveToolSwitches } from "@earendil-works/pi-roam/v1/server/harness";
+import {
+	GMAIL_SWITCHES,
+	GmailAttentionRequest,
+	GmailToolsKind,
+	GmailWatchKind,
+	WatchStatusSchema,
+} from "./contract.ts";
 import { runGmailRuleCheck } from "./lib/gmail-client.ts";
 import { clampWindowHours, DEFAULT_WINDOW_HOURS } from "./lib/mail-store.ts";
 import { gmailPlugin } from "./plugin.ts";
@@ -48,8 +56,12 @@ const WatchState = gmailPlugin.thingValue(GmailWatchKind, "state", {
 	empty: DEFAULT_WATCH_STATE,
 });
 
+/** The Gmail agent tools' switches, a value per thing (`switchesValue`). */
+const GmailSwitches = gmailPlugin.thingValue(GmailToolsKind, "switches", switchesValue(GMAIL_SWITCHES));
+
 export default defineFacet((host, self) => {
 	serveRequestTypes(self, [GmailAttentionRequest]);
+	serveToolSwitches(host, GmailToolsKind, GMAIL_SWITCHES, GmailSwitches);
 	thingServer(host, GmailWatchKind, {
 		values: [WatchState],
 		implement: ({ thing, self }) => {

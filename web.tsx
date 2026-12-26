@@ -4,6 +4,7 @@
 import { Button, Field, Heading, Input, Notice, Stack, Text } from "@earendil-works/elanor-react";
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import {
+	CheckRow,
 	ErrorLine,
 	InboxIcon,
 	requestForm,
@@ -12,8 +13,9 @@ import {
 	useAction,
 	useMessages,
 } from "@earendil-works/pi-roam/v1/web";
+import { switchesPage } from "@earendil-works/pi-roam/v1/web/harness";
 import { useState } from "react";
-import { GmailAttentionRequest, GmailWatchKind, GmailWatchView } from "./contract.ts";
+import { GMAIL_SWITCHES, GmailAttentionRequest, GmailToolsKind, GmailWatchKind, GmailWatchView } from "./contract.ts";
 import { messages } from "./messages.ts";
 
 const WATCH_READ = [
@@ -43,6 +45,18 @@ export default defineFacet((_host, self) => {
 		],
 	});
 	requestForm(self, GmailAttentionRequest);
+	switchesPage(self, GmailToolsKind, {
+		makeRow: CheckRow,
+		title: messages.message("toolsTitle"),
+		icon: InboxIcon,
+		switches: GMAIL_SWITCHES,
+		note: messages.message("toolsNote"),
+		hiddenLine: messages.message("toolsHidden"),
+		labels: {
+			read_status: { label: messages.message("toolReadStatus") },
+			report_attention: { label: messages.message("toolReportAttention") },
+		},
+	});
 	self.contribute(Translations, messages.translations);
 });
 

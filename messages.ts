@@ -26,6 +26,11 @@ export const messages = gmailPlugin.messages({
 		saveRule: "Save Rule",
 		checkNow: "Check Now",
 		anyValue: "Any",
+		toolsTitle: "Gmail Tools",
+		toolsNote: "Agents can inspect bounded Gmail snapshot status and raise Inbox attention alerts.",
+		toolsHidden: "Disabled here: agents here and below get no Gmail tools.",
+		toolReadStatus: "Read latest Gmail snapshot status",
+		toolReportAttention: "Raise Gmail attention alerts in Inbox",
 	},
 	de: {
 		kindTitle: "Gmail-Überwachung",
@@ -50,5 +55,10 @@ export const messages = gmailPlugin.messages({
 		saveRule: "Regel speichern",
 		checkNow: "Jetzt prüfen",
 		anyValue: "Beliebig",
+		toolsTitle: "Gmail-Werkzeuge",
+		toolsNote: "Agenten können den begrenzten Gmail-Status lesen und Hinweise im Posteingang auslösen.",
+		toolsHidden: "Hier deaktiviert: Agenten hier und darunter erhalten keine Gmail-Werkzeuge.",
+		toolReadStatus: "Letzten Gmail-Snapshot-Status lesen",
+		toolReportAttention: "Gmail-Hinweise im Posteingang auslösen",
 	},
 });
