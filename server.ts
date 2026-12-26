@@ -84,11 +84,46 @@ const DEFAULT_WATCH_STATE: WatchStateValue = {
 	status: "idle",
 };
 
+function normalizeIntervalMinutes(value: number | undefined): number {
+	if (typeof value !== "number" || !Number.isFinite(value)) return 0;
+	const floored = Math.floor(value);
+	if (floored <= 0) return 0;
+	return Math.max(MIN_INTERVAL_MINUTES, Math.min(MAX_INTERVAL_MINUTES, floored));
+}
+
 /** Stored rule configuration and honest read-only check status for one Gmail watch. */
 const WatchState = gmailPlugin.thingValue(GmailWatchKind, "state", {
-	version: 1,
+	version: 2,
 	schema: WatchStateSchema,
 	empty: DEFAULT_WATCH_STATE,
+	migrate: (old): WatchStateValue => {
+		const prev =
+			typeof old === "object" && old !== null && !Array.isArray(old) ? (old as Record<string, unknown>) : {};
+		const status: WatchStateValue["status"] =
+			prev.status === "idle" || prev.status === "attention" || prev.status === "coverage-gap"
+				? prev.status
+				: DEFAULT_WATCH_STATE.status;
+		return {
+			label: typeof prev.label === "string" ? prev.label : DEFAULT_WATCH_STATE.label,
+			senderContains:
+				typeof prev.senderContains === "string" ? prev.senderContains : DEFAULT_WATCH_STATE.senderContains,
+			subjectContains:
+				typeof prev.subjectContains === "string" ? prev.subjectContains : DEFAULT_WATCH_STATE.subjectContains,
+			maxWindowHours:
+				typeof prev.maxWindowHours === "number"
+					? clampWindowHours(prev.maxWindowHours)
+					: DEFAULT_WATCH_STATE.maxWindowHours,
+			connectionId: typeof prev.connectionId === "string" ? prev.connectionId : DEFAULT_WATCH_STATE.connectionId,
+			intervalMinutes:
+				typeof prev.intervalMinutes === "number"
+					? normalizeIntervalMinutes(prev.intervalMinutes)
+					: DEFAULT_WATCH_STATE.intervalMinutes,
+			lastCheckedAt: typeof prev.lastCheckedAt === "number" ? prev.lastCheckedAt : DEFAULT_WATCH_STATE.lastCheckedAt,
+			matchedCount: typeof prev.matchedCount === "number" ? prev.matchedCount : DEFAULT_WATCH_STATE.matchedCount,
+			coverageGap: typeof prev.coverageGap === "string" ? prev.coverageGap : DEFAULT_WATCH_STATE.coverageGap,
+			status,
+		};
+	},
 });
 
 /** The Gmail agent tools' switches, a value per thing (`switchesValue`). */
@@ -100,13 +135,6 @@ export type GmailServerOptions = {
 	readonly snapshotPath?: string | (() => string);
 	readonly scheduleTickMs?: number;
 };
-
-function normalizeIntervalMinutes(value: number | undefined): number {
-	if (typeof value !== "number" || !Number.isFinite(value)) return 0;
-	const floored = Math.floor(value);
-	if (floored <= 0) return 0;
-	return Math.max(MIN_INTERVAL_MINUTES, Math.min(MAX_INTERVAL_MINUTES, floored));
-}
 
 async function resolveVaultBearer(
 	ctx: Ctx<PiRoamPrincipal>,
