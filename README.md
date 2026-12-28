@@ -1,8 +1,10 @@
 # Obo Gmail
 
-A native [Pi Roam](https://earendil.com/posts/pi-roam/) (`1.12+`) plugin for bounded, read-only **Gmail** checks and rule alerts with **honest silence**—distinguishing "nothing matched" from token expiry, network failure, or truncated reads (`coverageGap`).
+Silence only means nothing needs you when there is evidence the check actually ran—if a token expired, a read failed, or results were truncated, you hear about the gap explicitly.
 
-Part of the **Obo** (*on behalf of*) plugin family alongside `pi-roam-obo-vault` and `pi-roam-obo-github`.
+A native [Pi Roam](https://earendil.com/posts/pi-roam/) (`1.12+`) plugin for bounded, read-only **Gmail** checks and rule alerts with **honest silence** (`coverageGap`).
+
+Part of the [Obo](https://github.com/mpuig/obo) (*on behalf of*) plugin family alongside [pi-roam-obo-vault](https://github.com/mpuig/pi-roam-obo-vault) and [pi-roam-obo-github](https://github.com/mpuig/pi-roam-obo-github).
 
 ## Install
 
